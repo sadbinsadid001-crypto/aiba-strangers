@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIBA Strangers Chat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          animation: {
+            pulseSlow: 'pulse 2.5s infinite',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; transition: background-color 0.3s ease, color 0.3s ease; }
+    .glass { background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    .dark .glass { background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .liquid-btn {
+      position: relative; overflow: hidden; transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      border-radius: 999px;
+    }
+    .liquid-btn::before {
+      content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.45) 0%, transparent 70%);
+      transform: scale(0); transition: transform 0.5s ease; pointer-events: none;
+    }
+    .liquid-btn:hover::before { transform: scale(1); }
+    .liquid-btn:active { transform: scale(0.96); }
+    #messages::-webkit-scrollbar { width: 6px; }
+    #messages::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 10px; }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 h-[100dvh] w-screen flex flex-col overflow-hidden">
+
+  <!-- Header -->
+  <header class="glass sticky top-0 z-50 px-4 py-3 flex items-center justify-between shadow-sm transition-all duration-300">
+    <div class="flex items-center gap-2.5">
+      <div class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulseSlow"></div>
+      <span class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-blue-500 to-indigo-400 bg-clip-text text-transparent">
+        💬 AIBA Strangers
+      </span>
+    </div>
+    
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <!-- Online Counter -->
+      <div class="glass px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-inner" title="বর্তমানে অনলাইনে আছেন">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+        <span id="online-count" class="font-mono">0</span>
+        <span class="hidden sm:inline">Online</span>
+      </div>
+
+      <!-- Total Visits Counter -->
+      <div class="glass px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-inner text-slate-600 dark:text-slate-300" title="মোট ভিজিটর">
+        <span>👁️</span>
+        <span id="visits-count" class="font-mono">0</span>
+        <span class="hidden sm:inline">Visits</span>
+      </div>
+      
+      <!-- Theme Toggle -->
+      <button id="theme-toggle" class="glass p-2 rounded-full hover:bg-slate-200/20 dark:hover:bg-white/10 transition-colors cursor-pointer" title="Switch Theme">
+        <svg id="sun-icon" class="w-4 h-4 hidden dark:block text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" /></svg>
+        <svg id="moon-icon" class="w-4 h-4 block dark:hidden text-slate-700" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Chat Area -->
+  <main id="app" class="flex-1 flex flex-col max-w-4xl w-full mx-auto overflow-hidden px-2 py-4">
+    <div id="status-bar" class="text-xs font-medium text-slate-500 dark:text-slate-400 text-center py-2 transition-all">
+      নতুন কারো সাথে কথা বলতে "Start" বাটনে ক্লিক করুন।
+    </div>
+    
+    <div id="messages" class="flex-1 overflow-y-auto px-2 py-4 flex flex-col gap-3.5 scroll-smooth"></div>
+    
+    <div id="typing" class="px-6 pb-2 text-xs font-medium text-blue-500 dark:text-blue-400 h-5 flex items-center"></div>
+
+    <!-- Liquid Controls Container -->
+    <div class="glass mx-2 p-3 rounded-2xl flex items-center gap-2 shadow-xl">
+      <button id="action-btn" class="liquid-btn px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-semibold shadow-lg shadow-blue-500/25">
+        Start
+      </button>
+      
+      <input id="msg-input" type="text" placeholder="মেসেজ লিখুন..." disabled autocomplete="off"
+        class="flex-1 bg-transparent px-4 py-2.5 text-sm outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500" />
+      
+      <button id="send-btn" disabled class="liquid-btn p-3 bg-slate-200 dark:bg-white/10 text-slate-400 dark:text-slate-500 hover:text-white transition-colors">
+        <svg class="w-5 h-5 rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, set, push, onValue, onChildAdded, off,
+      runTransaction, onDisconnect
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBoSPPPKfGwxOQpulWG4PDxsl47fF7zI40",
+      authDomain: "aiba-strangers.firebaseapp.com",
+      databaseURL: "https://aiba-strangers-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "aiba-strangers",
+      storageBucket: "aiba-strangers.firebasestorage.app",
+      messagingSenderId: "502445128786",
+      appId: "1:502445128786:web:85d4d6ea2cccca152b338b",
+      measurementId: "G-TCZP2KFSR1"
+    };
+
+    const BAD_WORDS = ["badword1", "badword2"];
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const myId = "u_" + Math.random().toString(36).slice(2, 10);
+    let currentRoomId = null;
+    let state = "idle";
+    let activeListeners = [];
+    let typingTimeout = null;
+
+    // Theme Logic
+    const htmlEl = document.documentElement;
+    const themeBtn = document.getElementById("theme-toggle");
+    
+    function setDarkMode(isDark) {
+      if (isDark) htmlEl.classList.add("dark");
+      else htmlEl.classList.remove("dark");
+      localStorage.setItem("theme", isDark ? "dark" : "light");
+    }
+
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme === "dark" || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      setDarkMode(true);
+    } else {
+      setDarkMode(false);
+    }
+
+    themeBtn.onclick = () => {
+      setDarkMode(!htmlEl.classList.contains("dark"));
+    };
+
+    // 1. Online Counter
+    const onlineCountEl = document.getElementById("online-count");
+    const myOnlineRef = ref(db, 'online/' + myId);
+    set(myOnlineRef, true);
+    onDisconnect(myOnlineRef).remove();
+
+    onValue(ref(db, "online"), (snap) => {
+      const val = snap.val();
+      onlineCountEl.textContent = val ? Object.keys(val).length : 0;
+    });
+
+    // 2. Total Visits Counter
+    const visitsCountEl = document.getElementById("visits-count");
+    const visitsRef = ref(db, "stats/totalVisits");
+
+    if (!sessionStorage.getItem("aiba_visited")) {
+      runTransaction(visitsRef, (current) => (current || 0) + 1);
+      sessionStorage.setItem("aiba_visited", "true");
+    }
+
+    onValue(visitsRef, (snap) => {
+      visitsCountEl.textContent = snap.val() || 0;
+    });
+
+    const statusBar = document.getElementById("status-bar");
+    const messagesEl = document.getElementById("messages");
+    const typingEl = document.getElementById("typing");
+    const actionBtn = document.getElementById("action-btn");
+    const msgInput = document.getElementById("msg-input");
+    const sendBtn = document.getElementById("send-btn");
+
+    function addMsg(text, type) {
+      const div = document.createElement("div");
+      div.className = `max-w-[78%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed break-words shadow-sm ${
+        type === 'me'
+          ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white self-end rounded-br-sm'
+          : type === 'stranger'
+          ? 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 self-start rounded-bl-sm'
+          : 'text-xs text-slate-400 dark:text-slate-500 self-center text-center py-1 bg-transparent'
+      }`;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function filterText(text) {
+      let clean = text;
+      BAD_WORDS.forEach((w) => {
+        const reg = new RegExp(w, "gi");
+        clean = clean.replace(reg, "***");
+      });
+      return clean;
+    }
+
+    function clearRoomListeners() {
+      activeListeners.forEach((r) => off(r));
+      activeListeners = [];
+      typingEl.textContent = "";
+    }
+
+    async function startSearch() {
+      if (state === "chatting") await endChat(false);
+      clearRoomListeners();
+      messagesEl.innerHTML = "";
+      state = "searching";
+      statusBar.textContent = "অন্য একজন স্ট্রেঞ্জার খোঁজা হচ্ছে...";
+      
+      actionBtn.textContent = "Cancel";
+      actionBtn.className = "liquid-btn px-6 py-3 bg-slate-500 hover:bg-slate-600 text-white font-semibold shadow-lg shadow-slate-500/25";
+      msgInput.disabled = true;
+      sendBtn.disabled = true;
+      sendBtn.className = "liquid-btn p-3 bg-slate-200 dark:bg-white/10 text-slate-400 dark:text-slate-500";
+
+      const waitingRef = ref(db, "waiting");
+      const newRoomId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      let role = null;
+      let matchedRoomId = null;
+
+      const result = await runTransaction(waitingRef, (current) => {
+        if (!current || current.userId === myId) {
+          role = "waiter";
+          matchedRoomId = newRoomId;
+          return { userId: myId, roomId: newRoomId };
+        } else {
+          role = "joiner";
+          matchedRoomId = current.roomId;
+          return null;
+        }
+      });
+
+      if (!result.committed) return startSearch();
+      currentRoomId = matchedRoomId;
+
+      if (role === "waiter") {
+        onDisconnect(waitingRef).remove();
+        const connRef = ref(db, 'rooms/' + currentRoomId + '/connected');
+        activeListeners.push(connRef);
+        onValue(connRef, (snap) => {
+          if (snap.val() === true && state === "searching") {
+            onDisconnect(waitingRef).cancel();
+            enterChatRoom(currentRoomId);
+          }
+        });
+      } else {
+        await set(ref(db, 'rooms/' + currentRoomId + '/connected'), true);
+        enterChatRoom(currentRoomId);
+      }
+    }
+
+    function enterChatRoom(roomId) {
+      clearRoomListeners();
+      state = "chatting";
+      statusBar.textContent = "একজন স্ট্রেঞ্জারের সাথে কানেক্ট হয়েছেন! হ্যালো বলুন 👋";
+      addMsg("আপনি এখন একজন অপরিচিত ক্যাম্পাস মেটের সাথে কথা বলছেন।", "system");
+
+      actionBtn.textContent = "Next / End";
+      actionBtn.className = "liquid-btn px-6 py-3 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white font-semibold shadow-lg shadow-red-500/25";
+      msgInput.disabled = false;
+      sendBtn.disabled = false;
+      sendBtn.className = "liquid-btn p-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/20";
+      msgInput.focus();
+
+      const endedRef = ref(db, 'rooms/' + roomId + '/ended');
+      onDisconnect(endedRef).set(true);
+
+      const msgsRef = ref(db, 'rooms/' + roomId + '/messages');
+      activeListeners.push(msgsRef);
+      onChildAdded(msgsRef, (snap) => {
+        const data = snap.val();
+        if (!data) return;
+        addMsg(data.text, data.sender === myId ? "me" : "stranger");
+      });
+
+      const typingRef = ref(db, 'rooms/' + roomId + '/typing');
+      activeListeners.push(typingRef);
+      onValue(typingRef, (snap) => {
+        const val = snap.val() || {};
+        const someoneTyping = Object.keys(val).some((k) => k !== myId && val[k] === true);
+        typingEl.textContent = someoneTyping ? "Stranger is typing..." : "";
+      });
+
+      activeListeners.push(endedRef);
+      onValue(endedRef, (snap) => {
+        if (snap.val() === true && state === "chatting") {
+          handleDisconnectUI("স্ট্রেঞ্জার চ্যাট ছেড়ে চলে গেছেন।");
+        }
+      });
+    }
+
+    function handleDisconnectUI(reason) {
+      clearRoomListeners();
+      if (currentRoomId) onDisconnect(ref(db, 'rooms/' + currentRoomId + '/ended')).cancel();
+      state = "idle";
+      currentRoomId = null;
+      statusBar.textContent = reason + ' নতুন কারো সাথে কথা বলতে "Start" ক্লিক করুন।';
+      addMsg(reason, "system");
+      actionBtn.textContent = "Start";
+      actionBtn.className = "liquid-btn px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-semibold shadow-lg shadow-blue-500/25";
+      msgInput.disabled = true;
+      sendBtn.disabled = true;
+      sendBtn.className = "liquid-btn p-3 bg-slate-200 dark:bg-white/10 text-slate-400 dark:text-slate-500";
+    }
+
+    async function endChat(updateUI = true) {
+      if (state === "searching") {
+        const waitingRef = ref(db, "waiting");
+        onDisconnect(waitingRef).cancel();
+        await runTransaction(waitingRef, (curr) => (curr && curr.userId === myId ? null : curr));
+        if (updateUI) handleDisconnectUI("সার্চ বাতিল করা হয়েছে।");
+        return;
+      }
+      if (currentRoomId) {
+        await set(ref(db, 'rooms/' + currentRoomId + '/ended'), true);
+        onDisconnect(ref(db, 'rooms/' + currentRoomId + '/ended')).cancel();
+      }
+      if (updateUI) handleDisconnectUI("আপনি চ্যাট শেষ করেছেন।");
+    }
+
+    function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text || !currentRoomId || state !== "chatting") return;
+      push(ref(db, 'rooms/' + currentRoomId + '/messages'), {
+        sender: myId,
+        text: filterText(text),
+        ts: Date.now()
+      });
+      msgInput.value = "";
+      set(ref(db, 'rooms/' + currentRoomId + '/typing/' + myId), false);
+    }
+
+    actionBtn.onclick = () => {
+      if (state === "idle") startSearch();
+      else endChat(true);
+    };
+    sendBtn.onclick = sendMessage;
+    msgInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
+
+    msgInput.addEventListener("input", () => {
+      if (!currentRoomId || state !== "chatting") return;
+      set(ref(db, 'rooms/' + currentRoomId + '/typing/' + myId), true);
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        if (currentRoomId) set(ref(db, 'rooms/' + currentRoomId + '/typing/' + myId), false);
+      }, 1200);
+    });
+  </script>
+</body>
+</html>

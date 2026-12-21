@@ -393,8 +393,11 @@
     }
 
     @media (max-width: 520px) {
-      .stats-pill { display: none; }
-      .brand-pill { padding: 7px 13px; font-size: 13px; }
+      .header { flex-wrap: wrap; row-gap: 8px; }
+      .brand-group { display: contents; }
+      .brand-pill { order: 1; padding: 7px 13px; font-size: 13px; }
+      .header-actions { order: 2; }
+      .stats-pill { order: 3; margin: 0 auto; padding: 6px 14px; font-size: 12px; }
       .action-circle { width: 44px; height: 44px; }
       .input-shell { height: 44px; padding: 0 15px; }
     }

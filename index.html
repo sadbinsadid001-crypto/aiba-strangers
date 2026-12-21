@@ -13,7 +13,6 @@
 
   <style>
     :root {
-      /* Light Mode (Default based on system) */
       --bg-base: #b8c4ce;
       --bg-grad-1: #ced8e1;
       --bg-grad-2: #9baab8;
@@ -25,7 +24,6 @@
       --text-secondary: rgba(20, 28, 36, 0.68);
       --text-placeholder: rgba(20, 28, 36, 0.55);
 
-      /* Liquid Glass Surface */
       --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.24) 100%);
       --glass-bg-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.20) 55%, rgba(255, 255, 255, 0.32) 100%);
       --glass-border: rgba(255, 255, 255, 0.58);
@@ -89,7 +87,6 @@
       transition: background 0.35s ease, color 0.35s ease;
     }
 
-    /* Soft ambient background orbs */
     .ambient-bg {
       position: fixed;
       inset: 0;
@@ -106,7 +103,6 @@
     .orb-2 { width: 420px; height: 420px; bottom: -120px; right: -100px; background: var(--orb-2); }
     .orb-3 { width: 300px; height: 300px; top: 40%; left: 55%; background: var(--orb-3); }
 
-    /* WhatsApp-style Doodle Background */
     .doodle-bg {
       position: fixed;
       inset: 0;
@@ -129,7 +125,6 @@
       }
     }
 
-    /* Core Liquid Glass Classes */
     .liquid-pill, .liquid-circle, .liquid-card {
       background: var(--glass-bg);
       backdrop-filter: blur(20px) saturate(165%);
@@ -169,7 +164,6 @@
       cursor: not-allowed;
     }
 
-    /* Main App Shell */
     .app {
       position: relative;
       z-index: 1;
@@ -182,7 +176,6 @@
       gap: 12px;
     }
 
-    /* Header */
     .header {
       display: flex;
       align-items: center;
@@ -239,7 +232,6 @@
       font-weight: 600;
     }
 
-    /* Chat Viewport */
     .chat-container {
       flex: 1;
       min-height: 0;
@@ -264,7 +256,6 @@
       border-radius: 99px;
     }
 
-    /* Welcome / Idle Screen */
     .center-state {
       margin: auto;
       text-align: center;
@@ -296,7 +287,6 @@
       gap: 9px;
     }
 
-    /* Message Bubbles */
     .msg-row {
       display: flex;
       flex-direction: column;
@@ -340,7 +330,6 @@
       margin: 6px 0;
     }
 
-    /* Bottom Liquid Input Bar */
     .composer {
       display: flex;
       align-items: center;
@@ -351,9 +340,6 @@
     .action-circle {
       width: 48px;
       height: 48px;
-    }
-    .action-circle.danger {
-      background: var(--danger-tint);
     }
     .input-shell {
       flex: 1;
@@ -412,7 +398,6 @@
   <div class="doodle-bg"></div>
 
   <div class="app">
-    <!-- Top Bar -->
     <header class="header">
       <div class="brand-group">
         <div class="liquid-pill brand-pill">
@@ -434,7 +419,6 @@
       </div>
     </header>
 
-    <!-- Chat Area -->
     <main class="chat-container">
       <div id="messages" class="messages">
         <div id="welcomeCard" class="liquid-card center-state">
@@ -450,10 +434,9 @@
       </div>
     </main>
 
-    <!-- Liquid Bottom Input Bar -->
     <form id="chatForm" class="composer" autocomplete="off">
       <button type="button" id="nextBtn" class="liquid-circle action-circle" title="New Chat / Next" aria-label="New Chat">
-        <svg id="nextIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="23 4 23 10 17 10"></polyline>
           <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
         </svg>
@@ -487,7 +470,6 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    // Translations (Default is always 100% English)
     const i18n = {
       en: {
         online: "Online",
@@ -500,7 +482,6 @@
         cancel: "Cancel",
         connected: "Connected with a stranger. Say hi!",
         disconnected: "Stranger has disconnected.",
-        youLeft: "You left the chat.",
         placeholderIdle: "Press Start to chat...",
         placeholderActive: "Type a message...",
         findNew: "Find New Stranger"
@@ -516,7 +497,6 @@
         cancel: "বাতিল করুন",
         connected: "একজন অপরিচিত মানুষের সাথে যুক্ত হয়েছেন। হাই বলুন!",
         disconnected: "অপরিচিত ব্যক্তি চ্যাট ছেড়ে চলে গেছেন।",
-        youLeft: "আপনি চ্যাট থেকে বেরিয়ে এসেছেন।",
         placeholderIdle: "চ্যাট শুরু করতে বাটনে ক্লিক করুন...",
         placeholderActive: "মেসেজ লিখুন...",
         findNew: "নতুন কাউকে খুঁজুন"
@@ -525,7 +505,6 @@
 
     let currentLang = "en";
 
-    // Theme Setup (Auto follows device Dark/Light mode)
     const mediaDark = window.matchMedia("(prefers-color-scheme: dark)");
     let currentTheme = mediaDark.matches ? "dark" : "light";
 
@@ -561,7 +540,6 @@
       applyLanguage(currentLang === "en" ? "bn" : "en");
     });
 
-    // DOM Elements
     const messagesEl = document.getElementById("messages");
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
@@ -570,16 +548,15 @@
     const onlineCountEl = document.getElementById("onlineCount");
     const visitsCountEl = document.getElementById("visitsCount");
 
-    // User Session ID
     const myId = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
     let chatState = "idle";
     let currentRoomId = null;
+    let waitingRoomId = null;
     let roomMsgRef = null;
     let roomStatusRef = null;
-    let matchRef = null;
-    let queueListenerRef = null;
+    let waitStatusRef = null;
 
-    // Presence & Visits Counter
+    // Online & Visits Counter
     const connectedRef = db.ref(".info/connected");
     const myOnlineRef = db.ref("online/" + myId);
 
@@ -603,7 +580,6 @@
       visitsCountEl.textContent = snap.val() || 0;
     });
 
-    // UI Helpers
     function scrollToBottom() {
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
@@ -655,23 +631,27 @@
       if (active) msgInput.focus();
     }
 
-    function cleanupRoom(notifyPartner = false) {
-      if (matchRef) { matchRef.off(); matchRef = null; }
-      if (queueListenerRef) { queueListenerRef.off(); queueListenerRef = null; }
-      db.ref("queue/" + myId).remove();
-      db.ref("matches/" + myId).remove();
-
+    async function cleanupRoom(notifyPartner = false) {
+      if (waitStatusRef) { waitStatusRef.off(); waitStatusRef = null; }
       if (roomMsgRef) { roomMsgRef.off(); roomMsgRef = null; }
       if (roomStatusRef) { roomStatusRef.off(); roomStatusRef = null; }
 
+      if (waitingRoomId) {
+        const wSnap = await db.ref("waiting").once("value");
+        if (wSnap.val() && wSnap.val().roomId === waitingRoomId) {
+          await db.ref("waiting").remove();
+        }
+        waitingRoomId = null;
+      }
+
       if (currentRoomId && notifyPartner) {
-        db.ref("rooms/" + currentRoomId + "/status").set("ended");
+        await db.ref("rooms/" + currentRoomId + "/status").set("ended");
       }
       currentRoomId = null;
     }
 
-    function stopChat() {
-      cleanupRoom(chatState === "connected");
+    async function stopChat() {
+      await cleanupRoom(chatState === "connected");
       chatState = "idle";
       setComposerActive(false);
       messagesEl.innerHTML = `
@@ -690,8 +670,8 @@
     }
 
     function enterRoom(roomId) {
-      if (matchRef) { matchRef.off(); matchRef = null; }
-      if (queueListenerRef) { queueListenerRef.off(); queueListenerRef = null; }
+      if (waitStatusRef) { waitStatusRef.off(); waitStatusRef = null; }
+      waitingRoomId = null;
       currentRoomId = roomId;
       chatState = "connected";
       messagesEl.innerHTML = "";
@@ -729,75 +709,56 @@
       });
     }
 
-    async function tryClaimPartner(partnerId) {
-      if (!partnerId || partnerId === myId || chatState !== "searching") return false;
-      const roomId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-      const tx = await db.ref("matches/" + partnerId).transaction((cur) => {
-        return cur ? undefined : roomId;
-      });
-
-      if (tx.committed) {
-        await db.ref("queue/" + partnerId).remove();
-        await db.ref("queue/" + myId).remove();
-        await db.ref("rooms/" + roomId).set({
-          status: "active",
-          createdAt: firebase.database.ServerValue.TIMESTAMP
-        });
-        enterRoom(roomId);
-        return true;
-      }
-      return false;
-    }
-
+    // Simple, Rock-Solid Matchmaking
     async function startMatchmaking() {
-      cleanupRoom(chatState === "connected");
+      await cleanupRoom(chatState === "connected");
       chatState = "searching";
       setComposerActive(false);
       showSearchingUI();
 
       try {
-        // 1. Check if someone is already waiting in the queue
-        const queueSnap = await db.ref("queue").orderByValue().limitToFirst(10).once("value");
-        const candidates = [];
-        queueSnap.forEach((child) => {
-          if (child.key !== myId) candidates.push(child.key);
-        });
+        const waitingRef = db.ref("waiting");
+        const snap = await waitingRef.once("value");
+        const waiting = snap.val();
 
-        for (const partnerId of candidates) {
-          const matched = await tryClaimPartner(partnerId);
-          if (matched) return;
+        if (waiting && waiting.roomId && waiting.host !== myId) {
+          // Join the waiting stranger's room immediately
+          await waitingRef.remove();
+          await db.ref("rooms/" + waiting.roomId).update({
+            guest: myId,
+            status: "active"
+          });
+          enterRoom(waiting.roomId);
+        } else {
+          // Create a new room and wait for a stranger to join
+          const roomId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+          waitingRoomId = roomId;
+
+          await db.ref("rooms/" + roomId).set({
+            host: myId,
+            status: "waiting",
+            createdAt: firebase.database.ServerValue.TIMESTAMP
+          });
+
+          waitingRef.onDisconnect().remove();
+          await waitingRef.set({
+            roomId: roomId,
+            host: myId
+          });
+
+          waitStatusRef = db.ref("rooms/" + roomId + "/status");
+          waitStatusRef.on("value", (s) => {
+            if (s.val() === "active" && chatState === "searching") {
+              enterRoom(roomId);
+            }
+          });
         }
-
-        // 2. Otherwise join queue and wait for a match
-        const myQueueRef = db.ref("queue/" + myId);
-        myQueueRef.onDisconnect().remove();
-        await myQueueRef.set(firebase.database.ServerValue.TIMESTAMP);
-
-        matchRef = db.ref("matches/" + myId);
-        matchRef.on("value", (snap) => {
-          const roomId = snap.val();
-          if (roomId && chatState === "searching") {
-            db.ref("matches/" + myId).remove();
-            db.ref("queue/" + myId).remove();
-            enterRoom(roomId);
-          }
-        });
-
-        // 3. If two users click Start at the exact same moment, auto-match them
-        queueListenerRef = db.ref("queue");
-        queueListenerRef.on("child_added", async (snap) => {
-          const otherId = snap.key;
-          if (chatState === "searching" && otherId !== myId && myId > otherId) {
-            await tryClaimPartner(otherId);
-          }
-        });
       } catch (err) {
         console.error(err);
         stopChat();
       }
     }
 
-    // Event Listeners
     document.getElementById("startMainBtn").addEventListener("click", startMatchmaking);
     nextBtn.addEventListener("click", startMatchmaking);
 
@@ -815,7 +776,6 @@
       msgInput.focus();
     });
 
-    // Init default language (100% English)
     applyLanguage("en");
   </script>
 </body>

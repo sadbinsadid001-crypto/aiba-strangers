@@ -577,6 +577,7 @@
     let roomMsgRef = null;
     let roomStatusRef = null;
     let matchRef = null;
+    let queueListenerRef = null;
 
     // Presence & Visits Counter
     const connectedRef = db.ref(".info/connected");
@@ -656,6 +657,7 @@
 
     function cleanupRoom(notifyPartner = false) {
       if (matchRef) { matchRef.off(); matchRef = null; }
+      if (queueListenerRef) { queueListenerRef.off(); queueListenerRef = null; }
       db.ref("queue/" + myId).remove();
       db.ref("matches/" + myId).remove();
 
@@ -688,6 +690,8 @@
     }
 
     function enterRoom(roomId) {
+      if (matchRef) { matchRef.off(); matchRef = null; }
+      if (queueListenerRef) { queueListenerRef.off(); queueListenerRef = null; }
       currentRoomId = roomId;
       chatState = "connected";
       messagesEl.innerHTML = "";
@@ -725,6 +729,26 @@
       });
     }
 
+    async function tryClaimPartner(partnerId) {
+      if (!partnerId || partnerId === myId || chatState !== "searching") return false;
+      const roomId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+      const tx = await db.ref("matches/" + partnerId).transaction((cur) => {
+        return cur ? undefined : roomId;
+      });
+
+      if (tx.committed) {
+        await db.ref("queue/" + partnerId).remove();
+        await db.ref("queue/" + myId).remove();
+        await db.ref("rooms/" + roomId).set({
+          status: "active",
+          createdAt: firebase.database.ServerValue.TIMESTAMP
+        });
+        enterRoom(roomId);
+        return true;
+      }
+      return false;
+    }
+
     async function startMatchmaking() {
       cleanupRoom(chatState === "connected");
       chatState = "searching";
@@ -732,31 +756,19 @@
       showSearchingUI();
 
       try {
+        // 1. Check if someone is already waiting in the queue
         const queueSnap = await db.ref("queue").orderByValue().limitToFirst(10).once("value");
-        let partnerId = null;
-
+        const candidates = [];
         queueSnap.forEach((child) => {
-          if (child.key !== myId && !partnerId) {
-            partnerId = child.key;
-          }
+          if (child.key !== myId) candidates.push(child.key);
         });
 
-        if (partnerId) {
-          const partnerQueueRef = db.ref("queue/" + partnerId);
-          const tx = await partnerQueueRef.transaction((val) => (val ? null : undefined));
-
-          if (tx.committed) {
-            const roomId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-            await db.ref("rooms/" + roomId).set({
-              status: "active",
-              createdAt: firebase.database.ServerValue.TIMESTAMP
-            });
-            await db.ref("matches/" + partnerId).set(roomId);
-            enterRoom(roomId);
-            return;
-          }
+        for (const partnerId of candidates) {
+          const matched = await tryClaimPartner(partnerId);
+          if (matched) return;
         }
 
+        // 2. Otherwise join queue and wait for a match
         const myQueueRef = db.ref("queue/" + myId);
         myQueueRef.onDisconnect().remove();
         await myQueueRef.set(firebase.database.ServerValue.TIMESTAMP);
@@ -765,11 +777,18 @@
         matchRef.on("value", (snap) => {
           const roomId = snap.val();
           if (roomId && chatState === "searching") {
-            matchRef.off();
-            matchRef = null;
             db.ref("matches/" + myId).remove();
             db.ref("queue/" + myId).remove();
             enterRoom(roomId);
+          }
+        });
+
+        // 3. If two users click Start at the exact same moment, auto-match them
+        queueListenerRef = db.ref("queue");
+        queueListenerRef.on("child_added", async (snap) => {
+          const otherId = snap.key;
+          if (chatState === "searching" && otherId !== myId && myId > otherId) {
+            await tryClaimPartner(otherId);
           }
         });
       } catch (err) {
